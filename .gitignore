@@ -22,3 +22,9 @@ xv6.out*
 submissions/
 ph
 barrier
+
+# custom (mine)
+## from clangd (nvim lsp)
+.cache/
+## from compiledb -n make
+compile_commands.json

@@ -350,7 +350,9 @@ copyout(pagetable_t pagetable, uint64 dstva, char *src, uint64 len)
 
   while(len > 0){
     va0 = PGROUNDDOWN(dstva);
+    // printf("copyout: va0-> %d\n",va0);
     pa0 = walkaddr(pagetable, va0);
+    // printf("copyout: %d\n",pa0);
     if(pa0 == 0)
       return -1;
     n = PGSIZE - (dstva - va0);

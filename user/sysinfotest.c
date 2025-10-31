@@ -34,7 +34,9 @@ countfree()
       info.freemem);
     exit(1);
   }
-  sbrk(-((uint64)sbrk(0) - sz0));
+  int val = ((uint64)sbrk(0) - sz0);
+  sbrk(-val);
+  // printf("countfree: n->%d val->%d\n",n,val);
   return n;
 }
 
@@ -44,6 +46,7 @@ testmem() {
   uint64 n = countfree();
   
   sinfo(&info);
+  // fprintf(2, "%d %d\n",info.freemem,info.nproc);
 
   if (info.freemem!= n) {
     printf("FAIL: free mem %d (bytes) instead of %d\n", info.freemem, n);

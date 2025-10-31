@@ -80,3 +80,33 @@ kalloc(void)
     memset((char*)r, 5, PGSIZE); // fill with junk
   return (void*)r;
 }
+
+// my first trial to solve the problem (it works)
+uint64
+get_free_memory_version_1(void){
+  int n = 0;
+  while(1){
+    if((uint64)growproc(PGSIZE) == 0xffffffffffffffff){
+      break;
+    }
+    n += PGSIZE;
+  }
+  growproc(-n);
+  return n;
+}
+
+
+uint64
+get_free_memory(void){
+  int n = 0;
+  struct run *r;
+
+  acquire(&kmem.lock);
+  r = kmem.freelist;
+  while(r){
+    n+= PGSIZE;
+    r = r->next;
+  }
+  release(&kmem.lock);
+  return n;
+}

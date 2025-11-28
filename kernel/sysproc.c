@@ -81,6 +81,26 @@ int
 sys_pgaccess(void)
 {
   // lab pgtbl: your code here.
+  #define MAXBUFLEN 64
+  uint64 base, mask;
+  int len;
+  if(argaddr(0, &base) < 0 || argint(1, &len) < 0 || argaddr(2,&mask) < 0)
+    return -1;
+  char buff[MAXBUFLEN/8]={};
+  pagetable_t pagetable = myproc()->pagetable;
+  pte_t *pte;
+  uint64 a,i=0; // a is address, i is integer.
+  for(a = base; i<len && i<MAXBUFLEN; i++){
+    if((pte = walk(pagetable, a, 0)) == 0)
+      panic("sys_pgaccess: walk");
+    char access_bit = ((*pte & PTE_A) >> 6) ;
+    *pte = (*pte) & ~(PTE_A); // clear access_bit
+    char dest = buff[i/8];
+    buff[i/8] = (dest & ~(1<<(i%8))) | (access_bit << (i%8));
+    a += PGSIZE;
+  }
+  if(copyout(pagetable, mask, buff, (len+8-1)/8) < 0)
+    return -1;
   return 0;
 }
 #endif

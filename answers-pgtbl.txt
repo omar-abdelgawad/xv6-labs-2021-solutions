@@ -1,0 +1,23 @@
+1- Which other xv6 system call(s) could be made faster using this shared page? Explain how.
+Basically any syscall that could return a per-process constant or metadata like parent pid could be added to that page to speedup access. also if the kernel did track some statistics for each process during management that could be saved in the same page.
+2- Explain the output of vmprint in terms of Fig 3-4 from the text. What does page 0 contain? What is in page 2? When running in user mode, could the process read/write the memory mapped by page 1? What does the third to last page contain?
+for this specific output:
+page table 0x0000000087f6e000
+ ..0: pte 0x0000000021fda801 pa 0x0000000087f6a000
+ .. ..0: pte 0x0000000021fda401 pa 0x0000000087f69000
+ .. .. ..0: pte 0x0000000021fdac1f pa 0x0000000087f6b000
+ .. .. ..1: pte 0x0000000021fda00f pa 0x0000000087f68000
+ .. .. ..2: pte 0x0000000021fd9c1f pa 0x0000000087f67000
+ ..255: pte 0x0000000021fdb401 pa 0x0000000087f6d000
+ .. ..511: pte 0x0000000021fdb001 pa 0x0000000087f6c000
+ .. .. ..509: pte 0x0000000021fdd813 pa 0x0000000087f76000
+ .. .. ..510: pte 0x0000000021fddc07 pa 0x0000000087f77000
+ .. .. ..511: pte 0x0000000020001c0b pa 0x0000000080007000
+- page 0 is basically the third line that contains:
+ .. .. ..0: pte 0x0000000021fdac1f pa 0x0000000087f6b000
+- page 2 is one after page 1. you see we can combine the 3 PTE index to find the whole page number. page 2 contains:
+ .. .. ..2: pte 0x0000000021fd9c1f pa 0x0000000087f67000
+- page 1 has the flags 00f which means user bit is not set so no.
+- third to last page contains:
+ .. .. ..509: pte [0x0000000021fdd813] pa 0x0000000087f76000
+ which is the USYSCALL page

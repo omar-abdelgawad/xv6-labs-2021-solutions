@@ -1,0 +1,29 @@
+Q: Which registers contain arguments to functions? For example, which register holds 13 in main's call to printf?
+A: registers a0-a7 store the arguments in order. Thats why 13 is stored in a2 register which is third argument.
+
+Q: Where is the call to function f in the assembly code for main? Where is the call to g? (Hint: the compiler may inline functions.)
+A: There is no call function f or function g in any of the asm. Both functions have been inlined by the compiler. This is called constant folding.
+
+Q: At what address is the function printf located?
+A: 0x616 as annotated by the linker.
+
+Q: What value is in the register ra just after the jalr to printf in main?
+A: 0x38 which is the address of the instruction after jalr because jalr does two things at once:
+- Jumps to target address
+- stores the return address which is pc of the next instruction into ra
+
+Q: Run the following code.
+
+	unsigned int i = 0x00646c72;
+	printf("H%x Wo%s", 57616, &i);
+What is the output? Here's an ASCII table that maps bytes to characters.
+A: The output is "HE110 World" without the quotes. because 57616 is E110 in hex and the bytes of i correspond to r, l, d, and null byte in reverse order because it is riscv stores memory in little endian.
+
+Q: If the RISC-V were instead big-endian what would you set i to in order to yield the same output? Would you need to change 57616 to a different value?
+A: yes the value of i would need to be "unsigned int i = 0x726c6400" but the 57616 wouldn't need to change because we are using its value so the memory layout doesn't matter. memory layout usually matters when copying or using the memory of a type and casting it to another.
+
+Q: In the following code, what is going to be printed after 'y='? (note: the answer is not a specific value.) Why does this happen?
+
+	printf("x=%d y=%d", 3);
+A: it always reads x as 3 but y is unintialized garbage. I don't know how variadic args work in C but it either passes them as registers or on the stack and thats where the garbage value is read (prob stack).
+

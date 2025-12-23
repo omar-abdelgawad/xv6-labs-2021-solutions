@@ -22,3 +22,8 @@ xv6.out*
 submissions/
 ph
 barrier
+
+#custom
+.cache
+compile_commands.json
+

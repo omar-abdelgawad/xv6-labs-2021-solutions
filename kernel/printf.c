@@ -115,12 +115,26 @@ printf(char *fmt, ...)
 }
 
 void
+backtrace(void){
+  printf("backtrace:\n");
+  uint64 *frame_pointer = (uint64 *)r_fp();
+  uint64 *page_top = (uint64 *)PGROUNDUP((uint64)frame_pointer);
+  while (frame_pointer < page_top) { // will end at exactly page_top
+    uint64 ret_address = *(frame_pointer-1);
+    frame_pointer = (uint64*)*(frame_pointer-2);
+    printf("%p %p %p\n", ret_address, frame_pointer, page_top); // only need return address
+  }
+  return;
+}
+
+void
 panic(char *s)
 {
   pr.locking = 0;
   printf("panic: ");
   printf(s);
   printf("\n");
+  backtrace();
   panicked = 1; // freeze uart output from other CPUs
   for(;;)
     ;

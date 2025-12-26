@@ -105,4 +105,9 @@ struct proc {
   struct file *ofile[NOFILE];  // Open files
   struct inode *cwd;           // Current directory
   char name[16];               // Process name (debugging)
+  int ticks;
+  void (*handler)();
+  int ticks_passed;
+  int handler_in_process;     // bool for knowing if handler returned or not
+  struct trapframe *saved_trapframe;
 };

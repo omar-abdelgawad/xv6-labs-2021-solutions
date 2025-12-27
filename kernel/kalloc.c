@@ -10,6 +10,7 @@
 #include "defs.h"
 
 void freerange(void *pa_start, void *pa_end);
+#define PA2INDEX(pa)  (((uint64)pa)/PGSIZE)
 
 extern char end[]; // first address after kernel.
                    // defined by kernel.ld.
@@ -21,12 +22,15 @@ struct run {
 struct {
   struct spinlock lock;
   struct run *freelist;
+  uint32 ref_count_array[PHYSTOP/PGSIZE];
 } kmem;
+
 
 void
 kinit()
 {
   initlock(&kmem.lock, "kmem");
+  // memset(kmem.ref_count_array, 1, (PHYSTOP/4096)*4);
   freerange(end, (void*)PHYSTOP);
 }
 
@@ -35,8 +39,9 @@ freerange(void *pa_start, void *pa_end)
 {
   char *p;
   p = (char*)PGROUNDUP((uint64)pa_start);
-  for(; p + PGSIZE <= (char*)pa_end; p += PGSIZE)
-    kfree(p);
+  for(; p + PGSIZE <= (char*)pa_end; p += PGSIZE){
+    kmem.ref_count_array[PA2INDEX(p)] = 1;
+    kfree(p);}
 }
 
 // Free the page of physical memory pointed at by v,
@@ -51,14 +56,28 @@ kfree(void *pa)
   if(((uint64)pa % PGSIZE) != 0 || (char*)pa < end || (uint64)pa >= PHYSTOP)
     panic("kfree");
 
-  // Fill with junk to catch dangling refs.
-  memset(pa, 1, PGSIZE);
+  uint64 index = PA2INDEX(pa);
+  acquire(&kmem.lock);
+  uint32 count = --kmem.ref_count_array[index];
+  release(&kmem.lock);
+  if(count > 0)
+    return;
 
+  // fill with junk to catch dangling pointers
+  memset(pa, 1, PGSIZE);
   r = (struct run*)pa;
 
   acquire(&kmem.lock);
   r->next = kmem.freelist;
   kmem.freelist = r;
+  release(&kmem.lock);
+}
+
+void
+helper_inc_ref_count(void *pa){
+  uint64 index = PA2INDEX(pa);
+  acquire(&kmem.lock);
+  kmem.ref_count_array[index]++;
   release(&kmem.lock);
 }
 
@@ -72,8 +91,12 @@ kalloc(void)
 
   acquire(&kmem.lock);
   r = kmem.freelist;
-  if(r)
+  if(r){
     kmem.freelist = r->next;
+    // the count should be 0 before setting it
+    // but I am too lazy to check it.
+    kmem.ref_count_array[PA2INDEX(r)]=1;
+  }
   release(&kmem.lock);
 
   if(r)
